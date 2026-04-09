@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sanjaya Farm | One-Page Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* RESET & BASE */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background-color: #F8F9FB; color: #1A1D1F; height: 100vh; overflow: hidden; display: flex; padding: 16px; }
+        .dashboard-wrapper { display: grid; grid-template-columns: 240px 1fr; gap: 16px; width: 100%; max-width: 1600px; margin: auto; height: 100%; }
+
+        /* Sidebar & Logo */
+        .sidebar { background: white; border-radius: 20px; padding: 24px 16px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 4px 20px rgba(0,0,0,0.02); }
+        .logo-container { display: flex; flex-direction: column; align-items: center; margin-bottom: 30px; }
+        .logo-img { width: 60px; height: 60px; margin-bottom: 10px; object-fit: contain; }
+        .logo-text { font-weight: 700; font-size: 18px; color: #FF6B35; letter-spacing: 0.5px; text-align: center; }
+        
+        .nav-item { padding: 12px; border-radius: 12px; margin-bottom: 8px; font-size: 13px; color: #6F767E; cursor: pointer; transition: 0.3s; font-weight: 500; }
+        .nav-item.active { background: #FF6B35; color: white; }
+
+        /* REVISI: PROFIL PEMBUAT (PASTI BUNDAR & RAPI) */
+        .creator-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-top: 15px;
+            border-top: 1px solid #F0F0F0; 
+            margin-top: 15px; 
+        }
+        .profile-img {
+            width: 50px;  /* Disesuaikan agar seimbang dengan logo atas */
+            height: 50px; 
+            border-radius: 50%; /* Memaksa jadi lingkaran */
+            object-fit: cover;  /* Memaksa foto di-crop rapi, tidak gepeng */
+            border: 2px solid #EFEFEF;
+            flex-shrink: 0; /* MENCEGAH FOTO MEMBESAR/MENGECIL SENDIRI */
+        }
+        .profile-info { display: flex; flex-direction: column; }
+        .profile-name { font-size: 12px; font-weight: 700; color: #1A1D1F; }
+        .profile-role { font-size: 10px; font-weight: 500; color: #9A9FA5; }
+
+        /* Layout Utama */
+        .main-content { display: flex; flex-direction: column; gap: 16px; height: 100%; overflow: hidden; }
+        .header { display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .header h1 { font-size: 22px; }
+        .date { font-size: 13px; color: #6F767E; }
+
+        /* Grid Umum */
+        .top-row { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 16px; flex-shrink: 0; }
+        .bottom-section { display: grid; grid-template-columns: 1.6fr 1.2fr; gap: 16px; flex-grow: 1; min-height: 0; }
+
+        /* Komponen Card */
+        .card { background: white; border-radius: 18px; padding: 18px; box-shadow: 0 4px 15px rgba(0,0,0,0.02); border: 1px solid #F0F0F0; display: flex; flex-direction: column; min-height: 0; }
+        .card-label { font-size: 11px; color: #6F767E; font-weight: 600; text-transform: uppercase; margin-bottom: 12px; flex-shrink: 0; letter-spacing: 0.5px; }
+        .card-value { font-size: 24px; font-weight: 700; display: flex; align-items: baseline; gap: 5px; }
+        .unit { font-size: 13px; font-weight: 500; color: #9A9FA5; }
+        .primary-card { background: #FF6B35; color: white; border: none; }
+        .primary-card .card-label, .primary-card .unit { color: rgba(255,255,255,0.8); }
+
+        /* Mini Grid & Elements */
+        .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
+        .mini-card { background: #F8F9FB; padding: 10px; border-radius: 12px; border: 1px solid #EFEFEF; }
+        .mini-label { font-size: 10px; color: #6F767E; margin-bottom: 2px; display: block; }
+        .mini-value { font-size: 13px; font-weight: 600; }
+        .bat-container { background: #EFEFEF; height: 6px; border-radius: 3px; margin: 10px 0; overflow: hidden; }
+        .bat-fill { background: #27AE60; height: 100%; width: 0%; transition: 0.5s; }
+
+        /* Pompa */
+        #card-pompa { justify-content: center; flex: 0 0 auto; padding-bottom: 18px; }
+        .pompa-status { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; background: #F8F9FB; margin-bottom: 8px; transition: 0.3s; border: 1px solid transparent; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background: #9A9FA5; transition: 0.3s; flex-shrink: 0; }
+        .pompa-status.active { background: #E8F8F5 !important; border: 1px solid #27AE60; }
+        .pompa-status.active .dot { background: #27AE60; box-shadow: 0 0 10px #27AE60; }
+        .pompa-status.active .pompa-text { color: #27AE60 !important; }
+
+        /* Logs */
+        #log-container { font-size: 11px; color: #6F767E; overflow-y: auto; height: 100%; min-height: 80px; margin-top: 5px; padding-right: 5px; }
+        #log-container::-webkit-scrollbar { width: 4px; }
+        #log-container::-webkit-scrollbar-thumb { background: #EFEFEF; border-radius: 10px; }
+        canvas { max-height: 100%; width: 100% !important; }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard-wrapper">
+        <div class="sidebar">
+            <div>
+                <div class="logo-container">
+                    <img src="Logo_Politeknik_Negeri_Malang.png" alt="Sanjaya Farm Logo" class="logo-img">
+                    <div class="logo-text">SANJAYA FARM</div>
+                </div>
+
+                <div class="nav-item active" id="btn-overview">Overview</div>
+                <div class="nav-item" id="btn-analytics">Analytics</div>
+                <div class="nav-item" id="btn-reports">Reports</div>
+                <div class="nav-item" id="btn-logout" style="color: #E74C3C; margin-top: auto;">Logout</div>
+            </div>
+
+            <div class="creator-profile">
+                <img src="FOTO.jpg" alt="Danda Jonathan Irawan" class="profile-img">
+                <div class="profile-info">
+                    <span class="profile-name">Danda Jonathan I.</span>
+                    <span class="profile-role">2241190054</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <h1 id="page-title">Selamat Datang 👋</h1>
+                <div class="date" id="display-date">Kamis, 9 April 2026</div>
+            </div>
+
+            <div id="tab-overview" style="display: flex; flex-direction: column; gap: 16px; height: 100%; min-height: 0;">
+                <div class="top-row">
+                    <div class="card primary-card">
+                        <span class="card-label">Kualitas Air (TDS)</span>
+                        <div class="card-value"><span id="val-tds">0</span> <span class="unit">ppm</span></div>
+                        <div class="sub-grid">
+                            <div class="mini-card" style="background: rgba(255,255,255,0.1); border: none;"><span class="mini-label" style="color: white;">Suhu</span><div class="mini-value" style="color: white;"><span id="val-suhu">0.0</span>°C</div></div>
+                            <div class="mini-card" style="background: rgba(255,255,255,0.1); border: none;"><span class="mini-label" style="color: white;">Status</span><div class="mini-value" style="color: white;">OPTIMAL</div></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <span class="card-label">Panel Surya</span>
+                        <div class="card-value"><span id="val-p-watt">0.0</span> <span class="unit">W</span></div>
+                        <div class="sub-grid">
+                            <div class="mini-card"><span class="mini-label">Voltase</span><div class="mini-value"><span id="val-p-volt">0.0</span>V</div></div>
+                            <div class="mini-card"><span class="mini-label">Arus</span><div class="mini-value"><span id="val-p-amp">0.0</span>A</div></div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <span class="card-label">Baterai</span>
+                        <div class="card-value"><span id="val-b-pct">0</span><span class="unit">%</span></div>
+                        <div class="bat-container"><div id="bat-fill" class="bat-fill"></div></div>
+                        <div class="sub-grid">
+                            <div class="mini-card"><span class="mini-label">Volt</span><div class="mini-value"><span id="val-b-volt">0.0</span>V</div></div>
+                            <div class="mini-card"><span class="mini-label">Load</span><div class="mini-value"><span id="val-b-watt">0.0</span>W</div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bottom-section">
+                    <div class="card">
+                        <span class="card-label">Live Analytics (TDS Monitoring)</span>
+                        <div style="flex-grow: 1; position: relative; min-height: 0;"><canvas id="mainChart"></canvas></div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 16px; min-height: 0;">
+                        <div class="card" id="card-pompa"> 
+                            <span class="card-label">Otomasi Pompa</span>
+                            <div class="pompa-status" id="status-a">
+                                <div class="dot" id="dot-a"></div><div style="flex-grow: 1; font-size: 13px; font-weight: 600;">Pompa A (Nutrisi)</div><div id="txt-a" class="pompa-text" style="font-size: 11px; font-weight: 700;">STANDBY</div>
+                            </div>
+                            <div class="pompa-status" id="status-b">
+                                <div class="dot" id="dot-b"></div><div style="flex-grow: 1; font-size: 13px; font-weight: 600;">Pompa B (Air Baku)</div><div id="txt-b" class="pompa-text" style="font-size: 11px; font-weight: 700;">STANDBY</div>
+                            </div>
+                            <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #F0F0F0; padding-top: 12px;">
+                                <div style="font-size: 11px; color: #27AE60; font-weight: 700;">SAWI HIJAU - H14</div>
+                                <div style="font-size: 13px;">☀️ <span style="font-size: 10px; font-weight: 600; color: #F39C12;">TERIK</span></div>
+                            </div>
+                        </div>
+                        <div class="card" style="flex-grow: 1; min-height: 0; display: flex; flex-direction: column;">
+                            <span class="card-label">System Activity Logs</span>
+                            <div id="log-container"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-analytics" style="display: none; height: 100%; flex-direction: column; gap: 16px;">
+                <div class="top-row">
+                    <div class="card">
+                        <span class="card-label">Produksi Energi (Hari Ini)</span>
+                        <div class="card-value">480 <span class="unit">Wh</span></div>
+                        <div style="font-size: 11px; color: #27AE60; font-weight: 600; margin-top: 8px;">Cuaca sangat mendukung</div>
+                    </div>
+                    <div class="card">
+                        <span class="card-label">Konsumsi Nutrisi (Hari Ini)</span>
+                        <div class="card-value">120 <span class="unit">ml</span></div>
+                        <div style="font-size: 11px; color: #6F767E; font-weight: 600; margin-top: 8px;">Pompa menyala 4 kali</div>
+                    </div>
+                    <div class="card">
+                        <span class="card-label">Kestabilan TDS (Hari Ini)</span>
+                        <div class="card-value">95 <span class="unit">%</span></div>
+                        <div style="font-size: 11px; color: #27AE60; font-weight: 600; margin-top: 8px;">TDS stabil di range 400-600</div>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; flex-grow: 1; min-height: 0;">
+                    <div class="card" style="min-height: 0;">
+                        <span class="card-label">Tren TDS 24 Jam Terakhir</span>
+                        <div style="position: relative; height: 100%; width: 100%;"><canvas id="dailyChart"></canvas></div>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 16px; min-height: 0;">
+                        <div class="card" style="flex-grow: 1; min-height: 0;">
+                            <span class="card-label">Distribusi Daya Baterai</span>
+                            <div style="position: relative; flex-grow: 1; min-height: 0;"><canvas id="donutChart"></canvas></div>
+                        </div>
+                        <div class="card" style="flex-shrink: 0;">
+                            <span class="card-label" style="color: #FF6B35;">💡 Daily AI Insights</span>
+                            <ul style="font-size: 11px; color: #6F767E; padding-left: 14px; margin-top: 5px; line-height: 1.6;">
+                                <li>Tanaman aktif menyerap nutrisi antara jam 09:00 - 14:00.</li>
+                                <li>Penguapan tinggi terdeteksi siang tadi.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-reports" style="display: none; height: 100%; flex-direction: column; gap: 16px;">
+                <div class="top-row">
+                    <div class="card">
+                        <span class="card-label">Total Panen Energi (Minggu Ini)</span>
+                        <div class="card-value">3.2 <span class="unit">kWh</span></div>
+                        <div style="font-size: 11px; color: #27AE60; font-weight: 600; margin-top: 8px;">↑ Naik 12% dari minggu lalu</div>
+                    </div>
+                    <div class="card">
+                        <span class="card-label">Total Nutrisi Terpakai (Minggu Ini)</span>
+                        <div class="card-value">1.4 <span class="unit">Liter</span></div>
+                        <div style="font-size: 11px; color: #E74C3C; font-weight: 600; margin-top: 8px;">↓ Stok A & B perlu diisi ulang</div>
+                    </div>
+                    <div class="card">
+                        <span class="card-label">System Health Score</span>
+                        <div class="card-value">99.8 <span class="unit">%</span></div>
+                        <div style="font-size: 11px; color: #6F767E; font-weight: 600; margin-top: 8px;">Hardware bekerja optimal</div>
+                    </div>
+                </div>
+                <div class="card" style="flex-grow: 1; min-height: 0;">
+                    <span class="card-label">Analisis Mingguan (Energi Surya vs Rata-rata TDS)</span>
+                    <div style="position: relative; height: 100%; width: 100%;">
+                        <canvas id="weeklyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>

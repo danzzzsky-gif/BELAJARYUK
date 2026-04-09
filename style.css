@@ -1,0 +1,170 @@
+
+        /* RESET & BASE */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #F8F9FB; 
+            color: #1A1D1F; 
+            height: 100vh; 
+            overflow: hidden; /* Mencegah halaman utama bergulir */
+            display: flex;
+            padding: 20px;
+        }
+
+        .dashboard-wrapper {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 20px;
+            width: 100%;
+            max-width: 1600px;
+            margin: auto;
+            height: 100%;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            background: white;
+            border-radius: 24px;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.02);
+        }
+        .logo { font-weight: 700; font-size: 20px; color: #FF6B35; margin-bottom: 40px; }
+        .nav-item { padding: 12px; border-radius: 12px; margin-bottom: 10px; font-size: 14px; color: #6F767E; cursor: pointer; transition: 0.3s; }
+        .nav-item.active { background: #FF6B35; color: white; }
+
+        /* MAIN CONTENT */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .header { display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
+        .header h1 { font-size: 24px; }
+        .date { font-size: 14px; color: #6F767E; }
+
+        /* ROW ATAS (3 Kolom) */
+        .top-row {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 1fr;
+            gap: 20px;
+            flex-shrink: 0; 
+        }
+
+        /* REVISI: ROW BAWAH (Grafik diperkecil, Kolom Kanan diperlebar) */
+        .bottom-section {
+            display: grid;
+            /* Awalnya 2fr 1fr. Sekarang kita buat grafiknya agak kecil (1.6fr) dan kanan lebih lebar (1.2fr) */
+            grid-template-columns: 1.6fr 1.2fr; 
+            gap: 20px;
+            flex-grow: 1; 
+            min-height: 0; 
+        }
+
+        /* CARD STYLING */
+        .card { 
+            background: white; 
+            border-radius: 20px; 
+            padding: 20px; 
+            box-shadow: 0 4px 15px rgba(0,0,0,0.02); 
+            border: 1px solid #F0F0F0; 
+            display: flex; 
+            flex-direction: column;
+            min-height: 0;
+        }
+        .card-label { font-size: 11px; color: #6F767E; font-weight: 600; text-transform: uppercase; margin-bottom: 15px; flex-shrink: 0; }
+        .card-value { font-size: 26px; font-weight: 700; display: flex; align-items: baseline; gap: 5px; }
+        .unit { font-size: 14px; font-weight: 500; color: #9A9FA5; }
+
+        /* KARTU KHUSUS (TDS) */
+        .primary-card { background: #FF6B35; color: white; border: none; }
+        .primary-card .card-label, .primary-card .unit { color: rgba(255,255,255,0.8); }
+
+        /* MINI GRID DI DALAM KARTU */
+        .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: auto; }
+        .mini-card { background: #F8F9FB; padding: 10px; border-radius: 12px; border: 1px solid #EFEFEF; }
+        .mini-label { font-size: 10px; color: #6F767E; margin-bottom: 4px; display: block; }
+        .mini-value { font-size: 14px; font-weight: 600; }
+
+        /* BATERAI PROGRESS BAR */
+        .bat-container { background: #EFEFEF; height: 6px; border-radius: 3px; margin: 12px 0; overflow: hidden; }
+        .bat-fill { background: #27AE60; height: 100%; width: 0%; transition: 0.5s; }
+
+        /* REVISI: KARTU OTOMASI POMPA (Status ke tengah) */
+        #card-pompa {
+            display: flex;
+            flex-direction: column;
+            justify-content: center; /* Membuat isi (pompa) berada di tengah secara vertikal */
+            padding-bottom: 15px; 
+        }
+
+        /* POMPA STYLES & ANIMASI */
+        .pompa-status { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; background: #F8F9FB; margin-bottom: 10px; transition: 0.3s; border: 1px solid transparent; }
+        .dot { width: 10px; height: 10px; border-radius: 50%; background: #9A9FA5; transition: 0.3s; }
+        
+        /* Indikator Aktif (Trigger dari JS) */
+        .pompa-status.active { background: #E8F8F5 !important; border: 1px solid #27AE60; }
+        .pompa-status.active .dot { background: #27AE60; box-shadow: 0 0 10px #27AE60; }
+        .pompa-status.active .pompa-text { color: #27AE60 !important; }
+
+        /* REVISI: LOG CONTAINER SCROLLBAR (Paksa tinggi agar tampil) */
+        #log-container {
+            font-size: 11px; 
+            color: #6F767E; 
+            overflow-y: auto; 
+            height: 100%;       /* Kunci tinggi agar penuh */
+            min-height: 120px;  /* Batas minimal agar tidak hilang (membuatnya naik) */
+            margin-top: 5px;
+            padding-right: 5px;
+        }
+        #log-container::-webkit-scrollbar { width: 4px; }
+        #log-container::-webkit-scrollbar-thumb { background: #EFEFEF; border-radius: 10px; }
+
+        /* CANVAS CHART.JS */
+        canvas { max-height: 100%; width: 100% !important; }
+  /* REVISI: PROFIL PEMBUAT DI SIDEBAR BAWAH */
+        .sidebar {
+            /* Pastikan sidebar menggunakan flex agar bisa mengatur jarak atas/bawah */
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+      /* REVISI: PROFIL PEMBUAT DI SIDEBAR BAWAH (DIPERKECIL) */
+        /* CSS UNTUK PROFIL */
+        .creator-profile {
+            display: flex; align-items: center; gap: 10px; 
+            padding-top: 15px; border-top: 1px solid #F0F0F0; margin-top: 15px; 
+        }
+        .profile-img {
+            width: 35px; /* Kunci lebarnya */
+            height: 35px; /* Kunci tingginya */
+            border-radius: 50%; /* Bikin jadi lingkaran */
+            object-fit: cover; /* Agar foto tidak gepeng walau dipotong */
+            border: 2px solid #EFEFEF;
+        }
+        .profile-info { display: flex; flex-direction: column; }
+        .profile-name { font-size: 12px; font-weight: 700; color: #1A1D1F; }
+        .profile-role { font-size: 10px; font-weight: 500; color: #9A9FA5; }
+
+        .profile-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .profile-name {
+            font-size: 12px; /* Nama diperkecil */
+            font-weight: 700;
+            color: #1A1D1F;
+        }
+
+        .profile-role {
+            font-size: 10px; /* Jabatan diperkecil */
+            font-weight: 500;
+            color: #9A9FA5;
+        }
